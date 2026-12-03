@@ -1,11 +1,19 @@
 // app/api/projects/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 
 export async function GET() {
+    // Only signed-in users can read projects.
+    const session = await auth();
+    if (!session?.user?.id) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     try {
-        // Newest projects first.
+        // Only projects where the user is a member (the owner is also a member).
         const projects = await prisma.project.findMany({
+            where: { members: { some: { userId: session.user.id } } },
             orderBy: { createdAt: "desc" },
         });
 
@@ -21,7 +29,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-    // 1. Parse the body. Invalid JSON -> 400.
+    // The owner is always the signed-in user, never a value from the body.
+    const session = await auth();
+    if (!session?.user?.id) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const ownerId = session.user.id;
+
     let body: unknown;
     try {
         body = await request.json();
@@ -32,12 +46,11 @@ export async function POST(request: Request) {
         );
     }
 
-    const { title, description, ownerId, dueDate } = (body ?? {}) as Record<
+    const { title, description, dueDate } = (body ?? {}) as Record<
         string,
         unknown
     >;
 
-    // 2. Validate required fields.
     if (typeof title !== "string" || title.trim() === "") {
         return NextResponse.json(
             { error: "title is required" },
@@ -50,14 +63,7 @@ export async function POST(request: Request) {
             { status: 400 },
         );
     }
-    if (typeof ownerId !== "string" || ownerId.trim() === "") {
-        return NextResponse.json(
-            { error: "ownerId is required" },
-            { status: 400 },
-        );
-    }
 
-    // 3. dueDate is optional, but if present it must be a valid date.
     let parsedDueDate: Date | null = null;
     if (dueDate !== undefined && dueDate !== null) {
         parsedDueDate = new Date(String(dueDate));
@@ -70,19 +76,18 @@ export async function POST(request: Request) {
     }
 
     try {
-        // 4. The owner must exist (Project.ownerId is a foreign key).
+        // A stale session (deleted user) must not reach the foreign key.
         const owner = await prisma.user.findUnique({
             where: { id: ownerId },
             select: { id: true },
         });
         if (!owner) {
             return NextResponse.json(
-                { error: "ownerId does not match any user" },
-                { status: 400 },
+                { error: "Unauthorized" },
+                { status: 401 },
             );
         }
 
-        // 5. Create the project and register the owner as a member (OWNER role).
         const project = await prisma.project.create({
             data: {
                 title: title.trim(),
