@@ -22,7 +22,7 @@ Small teams often coordinate responsibilities, deadlines and progress across sep
 - [Project board issue drafts](https://github.com/repoProgD/taskflow/blob/main/docs/project-board-issues.md)
 - [Code review report and issue draft](https://github.com/repoProgD/taskflow/blob/main/docs/code-review-report.md)
 
-The GitHub Project Board URL and the published code-review issue URL should be added to the relevant documents after those items are created on GitHub.
+The published code-review issue URL should be added to the relevant document after the issue is created on GitHub.
 
 ## Technology
 
@@ -82,7 +82,7 @@ Planned, not yet implemented:
 
 ## Workflow
 
-Feature branches, pull requests into `main`, and at least one review before merging. Tasks are tracked on the GitHub Project Board: [add link].
+Feature branches, pull requests into `main`, and at least one review before merging. Tasks are tracked on the GitHub Project Board: [TaskFlow Project Board](https://github.com/users/repoProgD/projects/6/views/1).
 
 ## Known issues and next steps
 
