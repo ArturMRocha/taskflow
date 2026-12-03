@@ -41,6 +41,13 @@ The GitHub Project Board URL and the published code-review issue URL should be a
 3. Run `npx prisma migrate status` to check the connection.
 4. Run `npm run dev` and open http://localhost:3000.
 
+### Neon branches
+
+- `main` (production): used by the deployed site. Do not use it locally.
+- `dev`: use this one for local development.
+
+Make sure the connection strings in your `.env` point to the `dev` branch.
+
 Do not run `prisma migrate dev`, `migrate reset` or `db push` against a shared database. Schema changes go through a pull request.
 
 ## Data model
@@ -53,16 +60,25 @@ Do not run `prisma migrate dev`, `migrate reset` or `db push` against a shared d
 - Font: Geist
 - Tokens will be defined in `globals.css` with Tailwind v4 `@theme`
 
-## API (planned, not yet implemented)
+## API
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | /api/auth/register | Register a user |
-| GET, POST | /api/projects | List / create projects |
-| GET, PATCH, DELETE | /api/projects/:projectId | Read / update / delete a project |
-| GET, POST | /api/projects/:projectId/tasks | List / create tasks |
-| PATCH, DELETE | /api/tasks/:taskId | Update / delete a task |
-| GET, PATCH | /api/profile | Read / update profile |
+Implemented:
+
+| Method    | Endpoint                   | Purpose                                    |
+| --------- | -------------------------- | ------------------------------------------ |
+| GET       | `/api/health`              | Check that the server and database respond |
+| GET, POST | `/api/projects`            | List / create projects                     |
+| GET       | `/api/projects/:projectId` | Read a project                             |
+
+Planned, not yet implemented:
+
+| Method        | Endpoint                         | Purpose                   |
+| ------------- | -------------------------------- | ------------------------- |
+| POST          | `/api/auth/register`             | Register a user           |
+| PATCH, DELETE | `/api/projects/:projectId`       | Update / delete a project |
+| GET, POST     | `/api/projects/:projectId/tasks` | List / create tasks       |
+| PATCH, DELETE | `/api/tasks/:taskId`             | Update / delete a task    |
+| GET, PATCH    | `/api/profile`                   | Read / update profile     |
 
 ## Workflow
 

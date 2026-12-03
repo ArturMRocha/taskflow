@@ -106,6 +106,9 @@ Passwords must never be stored as plaintext.
 - **Framework:** Next.js App Router.
 - **Language:** TypeScript with strict type checking; avoid `any`.
 - **Styling:** Tailwind CSS utility classes, with custom CSS only when necessary.
+- **Persistence:** PostgreSQL hosted on Neon, accessed through Prisma 7.10.1
+  with the `@prisma/adapter-pg` driver adapter. Schema changes go through
+  versioned migrations and pull requests.
 - **Rendering:** Use Server Components by default; add Client Components only
   for browser-side interactivity.
 - **Validation:** Validate untrusted form and API input on the server.
@@ -113,10 +116,11 @@ Passwords must never be stored as plaintext.
   visible focus states.
 - **Testing:** Cover validation, authorization, project/task workflows, and
   responsive layouts with appropriate automated tests.
-- **Current repository baseline:** Next.js, React, TypeScript, Tailwind CSS, and
-  ESLint are present. Authentication, persistence, and automated test tooling
-  are not yet configured; choose and document those before implementing those
-  features.
+- **Current repository baseline:** Next.js, React, TypeScript, Tailwind CSS,
+  ESLint, and Prisma with PostgreSQL (Neon) are present, along with the first
+  API routes (`/api/health` and `/api/projects`). Authentication and automated
+  test tooling are not yet configured; choose and document those before
+  implementing those features.
 
 ## Proposed API Endpoints
 
@@ -150,8 +154,10 @@ These are planned interfaces, not claims about routes already implemented.
 
 ## Open Decisions
 
-- Select the authentication provider and persistent database before building
-  account and project workflows.
+- Select the authentication provider before building account and project
+  workflows. Proposed: Auth.js v5 with the Credentials provider (email and
+  password, JWT sessions), which matches the existing `User.passwordHash`
+  field. Alternative: Clerk.
 - Define whether projects can be shared by invitation and how invitations are
   accepted.
 - Confirm deployment and testing environments with the team.
