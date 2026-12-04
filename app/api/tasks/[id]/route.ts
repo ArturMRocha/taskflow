@@ -157,3 +157,58 @@ export async function PATCH(
         );
     }
 }
+
+export async function DELETE(
+    _request: Request,
+    { params }: { params: Promise<{ id: string }> },
+) {
+    // Only signed-in users can delete tasks.
+    const session = await auth();
+    if (!session?.user?.id) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id: taskId } = await params;
+
+    try {
+        // The task must exist and the user must be a member of its project
+        // (404 in both cases, so the task's existence is not revealed).
+        const task = await prisma.task.findUnique({
+            where: { id: taskId },
+            select: { projectId: true },
+        });
+        if (!task) {
+            return NextResponse.json(
+                { error: "Task not found" },
+                { status: 404 },
+            );
+        }
+
+        const membership = await prisma.projectMember.findUnique({
+            where: {
+                projectId_userId: {
+                    projectId: task.projectId,
+                    userId: session.user.id,
+                },
+            },
+            select: { id: true },
+        });
+        if (!membership) {
+            return NextResponse.json(
+                { error: "Task not found" },
+                { status: 404 },
+            );
+        }
+
+        await prisma.task.delete({ where: { id: taskId } });
+
+        return new NextResponse(null, { status: 204 });
+    } catch (error) {
+        console.error("DELETE /api/tasks/[id] failed:", error);
+
+        return NextResponse.json(
+            { error: "Could not delete task" },
+            { status: 500 },
+        );
+    }
+}
