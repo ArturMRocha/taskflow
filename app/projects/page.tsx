@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
-import { PageSection } from "@/components/page-section";
+import { ProjectsWorkspace } from "@/components/ProjectsWorkspace";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -15,32 +14,10 @@ export default function ProjectsPage() {
           Projects
         </h1>
         <p className="max-w-3xl text-base leading-7 text-slate-600">
-          This area will support creating, viewing, and organizing team
-          projects.
+          Create a project and open it to manage its tasks.
         </p>
       </header>
-
-      <PageSection
-        title="Your projects"
-        description="Planned: authorized users can create projects with a title and description, then view only the projects they own or belong to."
-      >
-        <EmptyState
-          title="No projects yet"
-          message="Project creation and listing require authentication and persistent storage. Add a new project here once those workflows are implemented."
-        />
-      </PageSection>
-
-      <PageSection
-        title="Planned capabilities"
-        description="Based on the TaskFlow specification and project board."
-      >
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
-          <li>Create projects with validated title and description fields.</li>
-          <li>List projects available to the signed-in user.</li>
-          <li>Edit or delete projects according to authorization rules.</li>
-          <li>Add members so collaborators can work in shared projects.</li>
-        </ul>
-      </PageSection>
+      <ProjectsWorkspace />
     </div>
   );
 }

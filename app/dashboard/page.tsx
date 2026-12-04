@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
-import { PageSection } from "@/components/page-section";
+import { DashboardOverview } from "@/components/DashboardOverview";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -15,34 +14,10 @@ export default function DashboardPage() {
           Dashboard
         </h1>
         <p className="max-w-3xl text-base leading-7 text-slate-600">
-          Project progress summaries will appear here once authentication and
-          project/task data are connected.
+          Review project progress and task status.
         </p>
       </header>
-
-      <PageSection
-        title="Project overview"
-        description="Planned: list projects available to the signed-in user with total, completed, and incomplete task counts."
-      >
-        <EmptyState
-          title="No projects to summarize"
-          message="When project and task workflows are implemented, this area will show progress for each project you can access."
-        />
-      </PageSection>
-
-      <PageSection
-        title="What comes next"
-        description="This dashboard is prepared for P0 work from the project board."
-      >
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
-          <li>Show projects available to the current user.</li>
-          <li>Display task totals and completed vs. incomplete counts.</li>
-          <li>
-            Provide helpful empty states for users with no projects or tasks.
-          </li>
-          <li>Keep the layout responsive on mobile and desktop screens.</li>
-        </ul>
-      </PageSection>
+      <DashboardOverview />
     </div>
   );
 }
