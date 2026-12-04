@@ -1,4 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
+import { auth } from "@/auth";
+import { logout } from "@/lib/auth-actions";
 
 const navItems = [
   { href: "/", label: "Home" },
@@ -27,14 +31,45 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <Link
-            href="/login"
-            className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            Sign in
-          </Link>
+          <Suspense fallback={<SignInLink />}>
+            <SessionActions />
+          </Suspense>
         </nav>
       </div>
     </header>
+  );
+}
+
+function SignInLink() {
+  return (
+    <Link
+      href="/login"
+      className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    >
+      Sign in
+    </Link>
+  );
+}
+
+async function SessionActions() {
+  await connection();
+  const session = await auth();
+
+  if (!session?.user) {
+    return <SignInLink />;
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-sm text-slate-600">Signed in</span>
+      <form action={logout}>
+        <button
+          type="submit"
+          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+        >
+          Sign out
+        </button>
+      </form>
+    </div>
   );
 }

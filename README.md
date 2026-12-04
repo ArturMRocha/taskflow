@@ -37,7 +37,7 @@ The published code-review issue URL should be added to the relevant document aft
 ## Local setup
 
 1. Clone the repository and run `npm ci`. Do not run `npm install prisma` or `prisma@latest`: versions are pinned.
-2. Copy `.env.example` to `.env` and fill in the database URLs (`DATABASE_URL` pooled, `DIRECT_URL` direct). Ask a teammate for the values. Never commit `.env`.
+2. Copy `.env.example` to `.env`, fill in the database URLs (`DATABASE_URL` pooled, `DIRECT_URL` direct), and replace `AUTH_SECRET` with a unique random value for this environment. Ask a teammate for the database values. Never share or commit `.env`.
 3. Run `npx prisma migrate status` to check the connection.
 4. Run `npm run dev` and open http://localhost:3000.
 
