@@ -1,48 +1,156 @@
+// app/dashboard/page.tsx
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { getDashboardData, type DashboardData } from "@/lib/dashboard";
 import { EmptyState } from "@/components/empty-state";
 import { PageSection } from "@/components/page-section";
+import { AssignedTasks } from "@/components/assigned-tasks";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "View TaskFlow project summaries and task progress.",
+    title: "Dashboard",
+    description: "View TaskFlow project summaries and task progress.",
 };
 
 export default function DashboardPage() {
-  return (
-    <div className="flex flex-col gap-8">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-          Dashboard
-        </h1>
-        <p className="max-w-3xl text-base leading-7 text-zinc-600 dark:text-zinc-400">
-          Project progress summaries will appear here once authentication and
-          project/task data are connected.
-        </p>
-      </header>
+    return (
+        <div className="flex flex-col gap-8">
+            <header className="space-y-2">
+                <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                    Dashboard
+                </h1>
+                <p className="max-w-3xl text-base leading-7 text-zinc-600 dark:text-zinc-400">
+                    Progress for the projects you belong to.
+                </p>
+            </header>
 
-      <PageSection
-        title="Project overview"
-        description="Planned: list projects available to the signed-in user with total, completed, and incomplete task counts."
-      >
-        <EmptyState
-          title="No projects to summarize"
-          message="When project and task workflows are implemented, this area will show progress for each project you can access."
-        />
-      </PageSection>
+            {/* Reads the session and the database, so it must be inside Suspense. */}
+            <Suspense fallback={<DashboardSkeleton />}>
+                <DashboardContent />
+            </Suspense>
+        </div>
+    );
+}
 
-      <PageSection
-        title="What comes next"
-        description="This dashboard is prepared for P0 work from the project board."
-      >
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
-          <li>Show projects available to the current user.</li>
-          <li>Display task totals and completed vs. incomplete counts.</li>
-          <li>
-            Provide helpful empty states for users with no projects or tasks.
-          </li>
-          <li>Keep the layout responsive on mobile and desktop screens.</li>
-        </ul>
-      </PageSection>
-    </div>
-  );
+async function DashboardContent() {
+    const session = await auth();
+    if (!session?.user?.id) {
+        redirect("/login");
+    }
+
+    // redirect() must stay outside try/catch, so the data is loaded here.
+    let data: DashboardData | null = null;
+    try {
+        data = await getDashboardData(session.user.id);
+    } catch (error) {
+        console.error("Dashboard failed to load:", error);
+    }
+
+    if (!data) {
+        return (
+            <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+            >
+                We could not load your dashboard. Please try again later.
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <PageSection
+                title="Project overview"
+                description="Total, completed and incomplete tasks for each project you can access."
+            >
+                {data.projects.length === 0 ? (
+                    <EmptyState
+                        title="No projects yet"
+                        message="When you create or join a project, its progress will show up here."
+                    />
+                ) : (
+                    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {data.projects.map((project) => {
+                            const percent =
+                                project.total === 0
+                                    ? 0
+                                    : Math.round(
+                                        (project.completed / project.total) *
+                                        100,
+                                    );
+
+                            return (
+                                <li
+                                    key={project.id}
+                                    className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+                                >
+                                    <h3 className="font-medium text-zinc-950 dark:text-zinc-50">
+                                        {project.title}
+                                    </h3>
+                                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                                        {project.total === 0
+                                            ? "No tasks yet"
+                                            : `${project.completed} of ${project.total} tasks completed`}
+                                    </p>
+
+                                    <div
+                                        role="progressbar"
+                                        aria-label={`${project.title} progress`}
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={percent}
+                                        className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
+                                    >
+                                        <div
+                                            className="h-full bg-zinc-950 dark:bg-zinc-50"
+                                            style={{ width: `${percent}%` }}
+                                        />
+                                    </div>
+
+                                    <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                                        <div className="flex gap-1">
+                                            <dt>To do:</dt>
+                                            <dd>{project.todo}</dd>
+                                        </div>
+                                        <div className="flex gap-1">
+                                            <dt>In progress:</dt>
+                                            <dd>{project.inProgress}</dd>
+                                        </div>
+                                        <div className="flex gap-1">
+                                            <dt>Completed:</dt>
+                                            <dd>{project.completed}</dd>
+                                        </div>
+                                    </dl>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </PageSection>
+
+            <PageSection
+                title="My tasks"
+                description="Tasks assigned to you. Completed tasks are hidden by default."
+            >
+                <AssignedTasks tasks={data.assignedTasks} />
+            </PageSection>
+        </>
+    );
+}
+
+function DashboardSkeleton() {
+    return (
+        <div role="status" aria-live="polite" className="space-y-4">
+            <span className="sr-only">Loading dashboard…</span>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                    <div
+                        key={i}
+                        className="h-32 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800"
+                    />
+                ))}
+            </div>
+        </div>
+    );
 }
