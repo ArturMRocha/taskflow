@@ -6,6 +6,6 @@ import { authConfig } from "./auth.config";
 export default NextAuth(authConfig).auth;
 
 export const config = {
-    // Run on every route except the API, static files and Next.js internals.
-    matcher: ["/((?!api|_next/static|_next/image|.*\\.png$).*)"],
+  // Run on every route except the API, static files and Next.js internals.
+  matcher: ["/((?!api|_next/static|_next/image|.*\\.png$).*)"],
 };
