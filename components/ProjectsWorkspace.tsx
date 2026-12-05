@@ -1,15 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/FormField";
-import { useTaskFlow } from "@/components/TaskFlowProvider";
+import {
+    useTaskFlow,
+    type WorkspaceProject,
+} from "@/components/TaskFlowProvider";
 
 interface ProjectErrors {
     title?: string;
     description?: string;
+}
+
+type LoadState = "loading" | "ready" | "error";
+
+interface ProjectResponse {
+    id: string;
+    title: string;
+    description: string;
+    dueDate: string | null;
 }
 
 function formatDueDate(date: Date) {
@@ -17,7 +29,7 @@ function formatDueDate(date: Date) {
 }
 
 export function ProjectsWorkspace() {
-    const { projects, addProject } = useTaskFlow();
+    const { projects, addProject, loadProjects } = useTaskFlow();
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [dueDate, setDueDate] = useState("");
@@ -25,6 +37,46 @@ export function ProjectsWorkspace() {
     const [notice, setNotice] = useState("");
     const [noticeIsError, setNoticeIsError] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [loadState, setLoadState] = useState<LoadState>("loading");
+    const [reloadKey, setReloadKey] = useState(0);
+
+    // Load the user's projects from the database on mount (and on retry).
+    useEffect(() => {
+        let cancelled = false;
+
+        async function load() {
+            try {
+                const response = await fetch("/api/projects");
+                if (!response.ok) throw new Error(`Status ${response.status}`);
+
+                const data: ProjectResponse[] = await response.json();
+                if (cancelled) return;
+
+                const loaded: WorkspaceProject[] = data.map((project) => ({
+                    id: project.id,
+                    title: project.title,
+                    description: project.description,
+                    dueDate: project.dueDate ? new Date(project.dueDate) : null,
+                }));
+                loadProjects(loaded);
+                setLoadState("ready");
+            } catch {
+                if (!cancelled) setLoadState("error");
+            }
+        }
+
+        load();
+        return () => {
+            cancelled = true;
+        };
+        // loadProjects changes on every render; depending on it would loop.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [reloadKey]);
+
+    function retryLoad() {
+        setLoadState("loading");
+        setReloadKey((key) => key + 1);
+    }
 
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -63,7 +115,7 @@ export function ProjectsWorkspace() {
                 return;
             }
 
-            const created = await response.json();
+            const created: ProjectResponse = await response.json();
             addProject({
                 id: created.id,
                 title: created.title,
@@ -95,15 +147,32 @@ export function ProjectsWorkspace() {
                             Your projects
                         </h2>
                         <p className="mt-1 text-sm text-slate-600">
-                            Projects you create are saved to the database.
+                            Projects are saved to the database.
                         </p>
                     </div>
-                    <span className="text-sm text-slate-500">
-                        {projects.length} {projects.length === 1 ? "project" : "projects"}
-                    </span>
+                    {loadState === "ready" ? (
+                        <span className="text-sm text-slate-500">
+                            {projects.length}{" "}
+                            {projects.length === 1 ? "project" : "projects"}
+                        </span>
+                    ) : null}
                 </div>
 
-                {projects.length === 0 ? (
+                {loadState === "loading" ? (
+                    <p role="status" className="text-sm text-slate-600">
+                        Loading projects…
+                    </p>
+                ) : loadState === "error" ? (
+                    <div
+                        role="alert"
+                        className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                    >
+                        <p>We could not load your projects.</p>
+                        <Button type="button" onClick={retryLoad}>
+                            Try again
+                        </Button>
+                    </div>
+                ) : projects.length === 0 ? (
                     <EmptyState
                         title="No projects yet"
                         message="Create a project to see it listed here."

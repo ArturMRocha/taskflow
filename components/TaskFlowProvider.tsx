@@ -26,6 +26,7 @@ interface WorkspaceContextValue {
     projects: WorkspaceProject[];
     tasks: Task[];
     addProject: (draft: ProjectDraft) => WorkspaceProject;
+    loadProjects: (projects: WorkspaceProject[]) => void;
     addTask: (draft: TaskDraft) => void;
     updateTask: (
         taskId: string,
@@ -44,6 +45,10 @@ export function TaskFlowProvider({ children }: { children: ReactNode }) {
         const project = { ...draft, id: draft.id ?? crypto.randomUUID() };
         setProjects((current) => [...current, project]);
         return project;
+    }
+
+    function loadProjects(next: WorkspaceProject[]) {
+        setProjects(next);
     }
 
     function addTask(draft: TaskDraft) {
@@ -66,7 +71,7 @@ export function TaskFlowProvider({ children }: { children: ReactNode }) {
 
     return (
         <WorkspaceContext.Provider
-            value={{ projects, tasks, addProject, addTask, updateTask }}
+            value={{ projects, tasks, addProject, loadProjects, addTask, updateTask }}
         >
             {children}
         </WorkspaceContext.Provider>
