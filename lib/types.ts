@@ -3,10 +3,10 @@
 import type { User } from "@/generated/prisma/client";
 
 export type {
-    User,
-    Project,
-    ProjectMember,
-    Task,
+  User,
+  Project,
+  ProjectMember,
+  Task,
 } from "@/generated/prisma/client";
 
 // Enums: TaskStatus (TODO, IN_PROGRESS, COMPLETED) and ProjectRole (OWNER, MEMBER).

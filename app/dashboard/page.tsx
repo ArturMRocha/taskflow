@@ -141,10 +141,7 @@ function DashboardSkeleton() {
       <span className="sr-only">Loading dashboard...</span>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="h-32 animate-pulse rounded-lg bg-slate-200"
-          />
+          <div key={i} className="h-32 animate-pulse rounded-lg bg-slate-200" />
         ))}
       </div>
     </div>
