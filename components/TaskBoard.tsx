@@ -153,12 +153,12 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                   >
                     {TASK_STATUS_LABELS[columnStatus]}
                   </h3>
-                  <span className="text-sm text-slate-500">
+                  <span className="text-sm text-slate-600">
                     {columnTasks.length}
                   </span>
                 </div>
                 {columnTasks.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500">
+                  <p className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-600">
                     No tasks
                   </p>
                 ) : (
