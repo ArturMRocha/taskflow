@@ -151,7 +151,7 @@ export function ProjectsWorkspace() {
             </p>
           </div>
           {loadState === "ready" ? (
-            <span className="text-sm text-slate-500">
+            <span className="text-sm text-slate-600">
               {projects.length} {projects.length === 1 ? "project" : "projects"}
             </span>
           ) : null}
