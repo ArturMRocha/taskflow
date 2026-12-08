@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { EmptyState } from "@/components/empty-state";
-import { PageSection } from "@/components/page-section";
+import { EmptyState } from "@/components/EmptyState";
+import { PageSection } from "@/components/PageSection";
 
 export const metadata: Metadata = {
   title: "Profile",

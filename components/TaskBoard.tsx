@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/EmptyState";
 import { FormField } from "@/components/FormField";
 import {
   isTaskStatus,

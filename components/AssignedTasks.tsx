@@ -1,9 +1,9 @@
-// components/assigned-tasks.tsx
+// components/AssignedTasks.tsx
 "use client";
 
 import { useState } from "react";
 import type { AssignedTask } from "@/lib/dashboard";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/EmptyState";
 
 const STATUS_LABEL: Record<AssignedTask["status"], string> = {
   TODO: "To do",
