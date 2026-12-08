@@ -290,10 +290,10 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
           >
             Task board
           </h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                      Tasks are loaded from the database. Creating, editing and changing the
-                      status of tasks is saved.
-                  </p>
+          <p className="mt-1 text-sm text-slate-600">
+            Tasks are loaded from the database. Creating, editing and changing
+            the status of tasks is saved.
+          </p>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
