@@ -1,33 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/FormField";
-import { useTaskFlow, type TaskDraft } from "@/components/TaskFlowProvider";
 import {
   isTaskStatus,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
 } from "@/lib/taskflow";
-import type { Task, TaskStatus } from "@/lib/taskflow";
+import type { TaskStatus } from "@/lib/taskflow";
 
 interface TaskBoardProps {
   projectId: string;
 }
 
-export function TaskBoard({ projectId }: TaskBoardProps) {
-  const { projects, tasks, addTask, updateTask } = useTaskFlow();
-  const project = projects.find((item) => item.id === projectId);
-  const projectTasks = tasks.filter((task) => task.projectId === projectId);
+interface ProjectResponse {
+  id: string;
+  title: string;
+  description: string;
+}
 
-  const tasksByStatus: Record<TaskStatus, Task[]> = {
-    TODO: projectTasks.filter((task) => task.status === "TODO"),
-    IN_PROGRESS: projectTasks.filter((task) => task.status === "IN_PROGRESS"),
-    COMPLETED: projectTasks.filter((task) => task.status === "COMPLETED"),
-  };
+interface TaskResponse {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  assigneeId: string | null;
+  assignee: { id: string; name: string; image: string | null } | null;
+}
+
+type LoadState = "loading" | "ready" | "not-found" | "error";
+
+export function TaskBoard({ projectId }: TaskBoardProps) {
+  const [project, setProject] = useState<ProjectResponse | null>(null);
+  const [tasks, setTasks] = useState<TaskResponse[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -35,6 +47,58 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [titleError, setTitleError] = useState("");
   const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Load the project and its tasks from the API on mount (and on retry).
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const [projectRes, tasksRes] = await Promise.all([
+          fetch(`/api/projects/${projectId}`),
+          fetch(`/api/projects/${projectId}/tasks`),
+        ]);
+
+        if (cancelled) return;
+
+        if (projectRes.status === 404 || tasksRes.status === 404) {
+          setLoadState("not-found");
+          return;
+        }
+        if (!projectRes.ok || !tasksRes.ok) {
+          setLoadState("error");
+          return;
+        }
+
+        const projectData: ProjectResponse = await projectRes.json();
+        const tasksData: TaskResponse[] = await tasksRes.json();
+        if (cancelled) return;
+
+        setProject(projectData);
+        setTasks(tasksData);
+        setLoadState("ready");
+      } catch {
+        if (!cancelled) setLoadState("error");
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, reloadKey]);
+
+  function retryLoad() {
+    setLoadState("loading");
+    setReloadKey((key) => key + 1);
+  }
+
+  const tasksByStatus: Record<TaskStatus, TaskResponse[]> = {
+    TODO: tasks.filter((task) => task.status === "TODO"),
+    IN_PROGRESS: tasks.filter((task) => task.status === "IN_PROGRESS"),
+    COMPLETED: tasks.filter((task) => task.status === "COMPLETED"),
+  };
 
   function resetForm() {
     setTitle("");
@@ -44,8 +108,9 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
     setTitleError("");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
 
     if (!title.trim()) {
       setTitleError("Enter a task title.");
@@ -53,25 +118,72 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
       return;
     }
 
-    const taskDraft: TaskDraft = {
-      projectId,
-      title: title.trim(),
-      description: description.trim() || null,
-      status,
-    };
-
+    // Editing is still local (step 3 will send it to the API).
     if (editingTaskId) {
-      updateTask(editingTaskId, taskDraft);
-      setNotice("Task updated for this browser session.");
-    } else {
-      addTask(taskDraft);
-      setNotice("Task added for this browser session.");
+      setSubmitting(true);
+      setNotice("");
+      try {
+        const response = await fetch(`/api/tasks/${editingTaskId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title.trim(),
+            description: description.trim() || null,
+            status,
+          }),
+        });
+
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          setTitleError(body?.error ?? "Could not update the task.");
+          return;
+        }
+
+        const updated: TaskResponse = await response.json();
+        setTasks((current) =>
+          current.map((task) => (task.id === updated.id ? updated : task)),
+        );
+        setNotice("Task updated.");
+        resetForm();
+      } catch {
+        setTitleError("Could not reach the server. Try again.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
     }
 
-    resetForm();
+    setSubmitting(true);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/projects/${projectId}/tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim() || undefined,
+          status,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        setTitleError(body?.error ?? "Could not create the task.");
+        return;
+      }
+
+      const created: TaskResponse = await response.json();
+      setTasks((current) => [...current, created]);
+      setNotice("Task created.");
+      resetForm();
+    } catch {
+      setTitleError("Could not reach the server. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function beginEdit(task: Task) {
+  function beginEdit(task: TaskResponse) {
     setTitle(task.title);
     setDescription(task.description ?? "");
     setStatus(task.status);
@@ -80,22 +192,63 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
     setNotice("");
   }
 
-  function changeTaskStatus(task: Task, nextStatus: string) {
-    if (isTaskStatus(nextStatus)) {
-      updateTask(task.id, {
-        title: task.title,
-        description: task.description,
-        status: nextStatus,
+  async function changeTaskStatus(task: TaskResponse, nextStatus: string) {
+    if (!isTaskStatus(nextStatus) || nextStatus === task.status) return;
+
+    const previous = task.status;
+    // Optimistic update: show the change right away.
+    setTasks((current) =>
+      current.map((item) =>
+        item.id === task.id ? { ...item, status: nextStatus } : item,
+      ),
+    );
+
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
       });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+    } catch {
+      // Roll back if the server did not accept the change.
+      setTasks((current) =>
+        current.map((item) =>
+          item.id === task.id ? { ...item, status: previous } : item,
+        ),
+      );
+      setNotice("Could not update the task status.");
     }
   }
 
-  if (!project) {
+  if (loadState === "loading") {
+    return (
+      <p role="status" className="text-sm text-slate-600">
+        Loading project…
+      </p>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <div
+        role="alert"
+        className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+      >
+        <p>We could not load this project.</p>
+        <Button type="button" onClick={retryLoad}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  if (loadState === "not-found" || !project) {
     return (
       <div className="space-y-4">
         <EmptyState
-          title="Project not available"
-          message="Project data is held only for the current browser session and is not connected to storage yet."
+          title="Project not found"
+          message="This project does not exist or you are not a member of it."
         />
         <Link
           href="/projects"
@@ -125,7 +278,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
           </p>
         </div>
         <span className="text-sm text-slate-600">
-          {projectTasks.length} {projectTasks.length === 1 ? "task" : "tasks"}
+          {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
         </span>
       </header>
 
@@ -138,8 +291,8 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
             Task board
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Updates are temporary; task storage and project membership are not
-            connected.
+            Tasks are loaded from the database. Creating, editing and changing
+            the status of tasks is saved.
           </p>
         </div>
 
@@ -191,7 +344,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                         </div>
 
                         <p className="text-xs text-slate-600">
-                          Assignee: {task.assigneeId ?? "Unassigned"}
+                          Assignee: {task.assignee?.name ?? "Unassigned"}
                         </p>
 
                         <div className="space-y-2">
@@ -310,8 +463,12 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
           </p>
 
           <div className="flex flex-wrap gap-3">
-            <Button type="submit">
-              {editingTaskId ? "Save changes" : "Create task"}
+            <Button type="submit" disabled={submitting}>
+              {editingTaskId
+                ? "Save changes"
+                : submitting
+                  ? "Creating…"
+                  : "Create task"}
             </Button>
             {editingTaskId ? (
               <Button type="button" variant="secondary" onClick={resetForm}>
