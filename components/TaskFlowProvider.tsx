@@ -36,8 +36,14 @@ interface WorkspaceContextValue {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
-export function TaskFlowProvider({ children }: { children: ReactNode }) {
-  const [projects, setProjects] = useState<WorkspaceProject[]>([]);
+export function TaskFlowProvider({
+  children,
+  initialProjects = [],
+}: {
+  children: ReactNode;
+  initialProjects?: WorkspaceProject[];
+}) {
+  const [projects, setProjects] = useState<WorkspaceProject[]>(initialProjects);
   const [tasks, setTasks] = useState<Task[]>([]);
 
   function addProject(draft: ProjectDraft) {

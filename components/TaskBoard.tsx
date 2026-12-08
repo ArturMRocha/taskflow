@@ -6,7 +6,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/FormField";
-import { TaskDraft, useTaskFlow } from "@/components/TaskFlowProvider";
+import { useTaskFlow, type TaskDraft } from "@/components/TaskFlowProvider";
 import {
   isTaskStatus,
   TASK_STATUSES,
@@ -22,6 +22,13 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
   const { projects, tasks, addTask, updateTask } = useTaskFlow();
   const project = projects.find((item) => item.id === projectId);
   const projectTasks = tasks.filter((task) => task.projectId === projectId);
+
+  const tasksByStatus: Record<TaskStatus, Task[]> = {
+    TODO: projectTasks.filter((task) => task.status === "TODO"),
+    IN_PROGRESS: projectTasks.filter((task) => task.status === "IN_PROGRESS"),
+    COMPLETED: projectTasks.filter((task) => task.status === "COMPLETED"),
+  };
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TaskStatus>("TODO");
@@ -39,6 +46,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!title.trim()) {
       setTitleError("Enter a task title.");
       setNotice("");
@@ -134,11 +142,10 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
             connected.
           </p>
         </div>
+
         <div className="grid gap-4 lg:grid-cols-3">
           {TASK_STATUSES.map((columnStatus) => {
-            const columnTasks = projectTasks.filter(
-              (task) => task.status === columnStatus,
-            );
+            const columnTasks = tasksByStatus[columnStatus];
 
             return (
               <section
@@ -157,6 +164,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                     {columnTasks.length}
                   </span>
                 </div>
+
                 {columnTasks.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-600">
                     No tasks
@@ -181,9 +189,11 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                           </div>
                           <Badge status={task.status} />
                         </div>
+
                         <p className="text-xs text-slate-600">
                           Assignee: {task.assigneeId ?? "Unassigned"}
                         </p>
+
                         <div className="space-y-2">
                           <label
                             htmlFor={`status-${task.id}`}
@@ -206,6 +216,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                             ))}
                           </select>
                         </div>
+
                         <Button
                           type="button"
                           variant="secondary"
@@ -236,6 +247,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
             {editingTaskId ? "Edit task" : "Create a task"}
           </h2>
         </div>
+
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <FormField
             id="task-title"
@@ -249,6 +261,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
             error={titleError}
             required
           />
+
           <div className="space-y-2">
             <label
               htmlFor="task-description"
@@ -265,6 +278,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
             />
           </div>
+
           <div className="space-y-2">
             <label
               htmlFor="task-status"
@@ -290,9 +304,11 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
               ))}
             </select>
           </div>
+
           <p aria-live="polite" className="min-h-5 text-sm text-emerald-800">
             {notice}
           </p>
+
           <div className="flex flex-wrap gap-3">
             <Button type="submit">
               {editingTaskId ? "Save changes" : "Create task"}
