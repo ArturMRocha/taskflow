@@ -89,13 +89,20 @@ Registration and sign-in are handled by server actions (`lib/auth-actions.ts`), 
 - Required fields are validated and invalid requests get `400` with a clear message (`title` and `description` are required on create).
 - The owner of a new project is always the signed-in user, never a value from the request body.
 
+## Decisions
+
+**Database:** PostgreSQL on Neon, accessed with Prisma. Neon has two branches: `main` for production and `dev` for local development.
+
+**Authentication:** Auth.js v5 with the Credentials provider and JWT sessions. We chose it because the team had already worked with Auth.js and felt comfortable with it. Users are stored in our own database.
+
+**Where access rules are enforced:** in the API route handlers. Every endpoint except `/api/health` requires a session. Project and task endpoints check that the user is a member of the project. Only the project owner can update or delete a project. A task assignee must be a member of the project.
+
 ## Workflow
 
 Feature branches, pull requests into `main`, and at least one review before merging. Tasks are tracked on the GitHub Project Board: [TaskFlow Project Board](https://github.com/users/repoProgD/projects/6).
 
 ## Known issues and next steps
 
-- `TaskBoard` and `/projects/[projectId]` still use in-memory data. The tasks API is implemented and tested, but the task screens are not connected to it yet.
 - Task `dueDate` is not implemented yet (issue #36). Projects do support a due date.
 - The server logs a `pg` SSL-mode warning in production. It is harmless; the fix is to use `sslmode=verify-full` in the production `DATABASE_URL`.
 - Automated tests are not set up yet
