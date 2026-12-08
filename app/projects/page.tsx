@@ -1,4 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { getUserProjects } from "@/lib/projects";
 import { ProjectsWorkspace } from "@/components/ProjectsWorkspace";
 
 export const metadata: Metadata = {
@@ -17,7 +21,22 @@ export default function ProjectsPage() {
           Create a project and open it to manage its tasks.
         </p>
       </header>
-      <ProjectsWorkspace />
+
+      <Suspense fallback={<p role="status">Loading projects…</p>}>
+        <ProjectsContent />
+      </Suspense>
     </div>
   );
+}
+
+async function ProjectsContent() {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    redirect("/login");
+  }
+
+  const projects = await getUserProjects(session.user.id);
+
+  return <ProjectsWorkspace initialProjects={projects} />;
 }
