@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
-import { PageSection } from "@/components/page-section";
+import { EmptyState } from "@/components/EmptyState";
+import { PageSection } from "@/components/PageSection";
 import {
   TASK_STATUSES,
   TASK_STATUS_LABELS,

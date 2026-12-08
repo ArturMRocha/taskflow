@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/Badge";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/EmptyState";
 import { useTaskFlow } from "@/components/TaskFlowProvider";
 import { getTaskProgress, TASK_STATUSES } from "@/lib/taskflow";
 

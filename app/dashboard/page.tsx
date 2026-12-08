@@ -1,11 +1,11 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getDashboardData, type DashboardData } from "@/lib/dashboard";
-import { EmptyState } from "@/components/empty-state";
-import { PageSection } from "@/components/page-section";
-import { AssignedTasks } from "@/components/assigned-tasks";
+import { EmptyState } from "@/components/EmptyState";
+import { PageSection } from "@/components/PageSection";
+import { AssignedTasks } from "@/components/AssignedTasks";
 
 export const metadata: Metadata = {
   title: "Dashboard",
