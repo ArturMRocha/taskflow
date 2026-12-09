@@ -1,6 +1,6 @@
 // app/api/projects/[id]/route.ts
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 
 export async function GET(
@@ -17,6 +17,7 @@ export async function GET(
   const { id } = await params;
 
   try {
+    const prisma = getPrisma();
     // Only members can read the project. Non-members get the same 404 as a
     // missing project, so the API does not reveal which ids exist.
     const project = await prisma.project.findFirst({
@@ -118,6 +119,7 @@ export async function PATCH(
   }
 
   try {
+    const prisma = getPrisma();
     // Non-members get the same 404 as a missing project.
     const membership = await prisma.projectMember.findUnique({
       where: {
@@ -166,6 +168,7 @@ export async function DELETE(
   const { id } = await params;
 
   try {
+    const prisma = getPrisma();
     // Non-members get the same 404 as a missing project.
     const membership = await prisma.projectMember.findUnique({
       where: {

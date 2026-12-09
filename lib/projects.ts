@@ -1,6 +1,7 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 export async function getUserProjects(userId: string) {
+  const prisma = getPrisma();
   const projects = await prisma.project.findMany({
     where: {
       members: { some: { userId } },

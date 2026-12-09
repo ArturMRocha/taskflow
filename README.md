@@ -4,6 +4,8 @@ TaskFlow is a web-based project management application for students, study group
 
 **Live site:** https://taskflow-one-bice-47.vercel.app
 
+**Repository:** https://github.com/repoProgD/taskflow
+
 ## Team members
 
 1. Franco Valentino Bruñini
@@ -18,6 +20,23 @@ Small teams often coordinate responsibilities, deadlines, and progress across se
 The main flow is to create an account, sign in, create a project, and add tasks with descriptions and statuses. The dashboard summarizes project progress, helping teams see priorities and follow delivery without switching between separate tools.
 
 **Product demo:** https://taskflow-one-bice-47.vercel.app
+
+## Demo access
+
+TaskFlow uses **Auth.js v5** with the Credentials provider and JWT sessions.
+There is no shared demo account. Graders can create their own account from the
+public registration page without requesting credentials.
+
+1. Open the [registration page](https://taskflow-one-bice-47.vercel.app/register)
+   and enter a name, a unique email address, and a password with at least six
+   characters.
+2. Sign in at the [login page](https://taskflow-one-bice-47.vercel.app/login).
+3. From **Projects**, create a project with a title, description, and optional
+   due date.
+4. Open the project, create tasks, and move them between **To Do**, **In
+   Progress**, and **Completed**. Tasks and projects can also be edited or
+   deleted.
+5. Return to the dashboard to verify the project progress summary.
 
 ## Team deliverables
 
@@ -114,5 +133,7 @@ Feature branches, pull requests into `main`, and at least one review before merg
 ## Known issues and next steps
 
 - Task `dueDate` is not implemented yet (issue #36). Projects do support a due date.
+- Project invitations, member management, and task assignment are supported by
+  the data model and APIs but do not yet have a user-interface flow.
 - The server logs a `pg` SSL-mode warning in production. It is harmless; the fix is to use `sslmode=verify-full` in the production `DATABASE_URL`.
 - Automated tests are not set up yet.
